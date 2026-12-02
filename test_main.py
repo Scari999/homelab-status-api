@@ -1,7 +1,8 @@
 import httpx2
+from fastapi.testclient import TestClient
+
 import main
 from main import app
-from fastapi.testclient import TestClient
 
 client = TestClient(app)
 
@@ -11,15 +12,20 @@ def test_health():
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
+
 def test_metrics():
     response = client.get("/metrics")
     assert response.status_code == 200
     assert "python_info" in response.text
 
+
 def test_request_counter():
     client.get("/health")
     response = client.get("/metrics")
-    assert 'http_requests_total{method="GET",path="/health",status="200"}' in response.text
+    assert (
+        'http_requests_total{method="GET",path="/health",status="200"}' in response.text
+    )
+
 
 def test_status_ok(monkeypatch):
     fake_up = [
@@ -37,6 +43,7 @@ def test_status_ok(monkeypatch):
         "cpu_temp_celsius": 1.0,
         "uptime_seconds": 1.0,
     }
+
 
 def test_status_prometheus_down(monkeypatch):
     def fail(promql):
