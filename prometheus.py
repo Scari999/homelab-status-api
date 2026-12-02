@@ -14,7 +14,6 @@ def query(promql):
     response.raise_for_status()
     return response.json()["data"]["result"]
 
-
 def query_value(promql):
     result = query(promql)
     if not result:
