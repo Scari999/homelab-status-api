@@ -14,6 +14,12 @@ def query(promql):
     response.raise_for_status()
     return response.json()["data"]["result"]
 
+def query_value(promql):
+    result = query(promql)
+    if not result:
+        return None
+    return round(float(result[0]["value"][1]), 1)
+
 
 if __name__ == "__main__":
     for item in query("up"):

@@ -12,15 +12,21 @@ def test_health():
     assert response.json() == {"status": "ok"}
 
 def test_status_ok(monkeypatch):
-    fake_result = [
+    fake_up = [
         {"metric": {"instance": "a:1"}, "value": [0, "1"]},
         {"metric": {"instance": "b:2"}, "value": [0, "0"]},
     ]
-    monkeypatch.setattr(main, "query", lambda promql: fake_result)
+    monkeypatch.setattr(main, "query", lambda promql: fake_up)
+    monkeypatch.setattr(main, "query_value", lambda promql: 1.0)
     response = client.get("/status")
     assert response.status_code == 200
-    assert response.json() == {"targets": {"a:1": True, "b:2": False}}
-
+    assert response.json() == {
+        "targets": {"a:1": True, "b:2": False},
+        "memory_used_percent": 1.0,
+        "disk_used_percent": 1.0,
+        "cpu_temp_celsius": 1.0,
+        "uptime_seconds": 1.0,
+    }
 
 def test_status_prometheus_down(monkeypatch):
     def fail(promql):
