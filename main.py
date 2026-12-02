@@ -1,7 +1,8 @@
 import httpx2
 from fastapi import FastAPI, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+
 from prometheus import query, query_value
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest, Counter, Histogram
 
 app = FastAPI()
 
@@ -27,9 +28,8 @@ async def track_requests(request, call_next):
     finally:
         path = request.url.path if request.url.path in KNOWN_PATHS else "other"
         LATENCY.labels(path=path).observe(time.perf_counter() - start)
-        REQUESTS.labels(
-            method=request.method, path=path, status=status_code
-        ).inc()
+        REQUESTS.labels(method=request.method, path=path, status=status_code).inc()
+
 
 @app.get("/metrics")
 def metrics():
@@ -39,6 +39,7 @@ def metrics():
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
 
 QUERIES = {
     "memory_used_percent": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100",
