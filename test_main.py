@@ -11,6 +11,16 @@ def test_health():
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
+def test_metrics():
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "python_info" in response.text
+
+def test_request_counter():
+    client.get("/health")
+    response = client.get("/metrics")
+    assert 'http_requests_total{method="GET",path="/health",status="200"}' in response.text
+
 def test_status_ok(monkeypatch):
     fake_up = [
         {"metric": {"instance": "a:1"}, "value": [0, "1"]},

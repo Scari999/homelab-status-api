@@ -1,8 +1,39 @@
 import httpx2
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from prometheus import query, query_value
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest, Counter, Histogram
 
 app = FastAPI()
+
+import time
+
+REQUESTS = Counter(
+    "http_requests_total", "Total HTTP requests", ["method", "path", "status"]
+)
+LATENCY = Histogram(
+    "http_request_duration_seconds", "Request latency in seconds", ["path"]
+)
+KNOWN_PATHS = {"/health", "/status", "/metrics"}
+
+
+@app.middleware("http")
+async def track_requests(request, call_next):
+    start = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        path = request.url.path if request.url.path in KNOWN_PATHS else "other"
+        LATENCY.labels(path=path).observe(time.perf_counter() - start)
+        REQUESTS.labels(
+            method=request.method, path=path, status=status_code
+        ).inc()
+
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")
@@ -21,10 +52,10 @@ QUERIES = {
 def status():
     try:
         up = query("up")
-        metrics = {name: query_value(promql) for name, promql in QUERIES.items()}
+        readings = {name: query_value(promql) for name, promql in QUERIES.items()}
     except httpx2.HTTPError:
         raise HTTPException(status_code=503, detail="Prometheus unreachable")
     targets = {}
     for item in up:
         targets[item["metric"]["instance"]] = item["value"][1] == "1"
-    return {"targets": targets, **metrics}
+    return {"targets": targets, **readings}
