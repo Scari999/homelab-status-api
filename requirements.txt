@@ -1,5 +1,4 @@
-fastapi
-uvicorn
-pytest
-httpx2
-prometheus-client
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx2==2.16.2
+prometheus-client==0.26.0
