@@ -1,3 +1,5 @@
+import time
+
 import httpx2
 from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
@@ -6,7 +8,6 @@ from prometheus import query, query_value
 
 app = FastAPI()
 
-import time
 
 REQUESTS = Counter(
     "http_requests_total", "Total HTTP requests", ["method", "path", "status"]
@@ -42,8 +43,13 @@ def health():
 
 
 QUERIES = {
-    "memory_used_percent": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100",
-    "disk_used_percent": '(1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100',
+    "memory_used_percent": (
+        "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100"
+    ),
+    "disk_used_percent": (
+        '(1 - node_filesystem_avail_bytes{mountpoint="/"} / '
+        'node_filesystem_size_bytes{mountpoint="/"}) * 100'
+    ),
     "cpu_temp_celsius": 'max(node_hwmon_temp_celsius{chip="platform_coretemp_0"})',
     "uptime_seconds": "time() - node_boot_time_seconds",
 }
